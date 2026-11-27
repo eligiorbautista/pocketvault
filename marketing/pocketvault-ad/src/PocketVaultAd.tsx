@@ -3,8 +3,10 @@ import { AbsoluteFill, Sequence, staticFile } from 'remotion';
 import { SceneFade } from './components/SceneFade';
 import { COPY } from './copy';
 import { getLayout } from './layout';
+import { CtaScene } from './scenes/CtaScene';
 import { FeatureScene } from './scenes/FeatureScene';
 import { HookScene } from './scenes/HookScene';
+import { PrivacyScene } from './scenes/PrivacyScene';
 import { SCENES } from './timeline';
 import { THEME } from './theme';
 
@@ -73,6 +75,22 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
             align={align}
           />
         </SceneFade>
+      </Sequence>
+
+      <Sequence
+        from={SCENES.privacy.from - FEATURE_OVERLAP}
+        durationInFrames={SCENES.privacy.duration + FEATURE_OVERLAP}
+      >
+        <SceneFade durationInFrames={SCENES.privacy.duration + FEATURE_OVERLAP}>
+          <PrivacyScene format={format} />
+        </SceneFade>
+      </Sequence>
+
+      <Sequence
+        from={SCENES.cta.from - FEATURE_OVERLAP}
+        durationInFrames={SCENES.cta.duration + FEATURE_OVERLAP}
+      >
+        <CtaScene format={format} />
       </Sequence>
     </AbsoluteFill>
   );
