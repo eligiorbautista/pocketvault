@@ -1,5 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Sequence, staticFile } from 'remotion';
+import { Background } from './components/Background';
 import { SceneFade } from './components/SceneFade';
 import { COPY } from './copy';
 import { getLayout } from './layout';
@@ -12,7 +13,7 @@ import { THEME } from './theme';
 
 export type AdFormat = '9x16' | '1x1' | '16x9';
 
-const FEATURE_OVERLAP = 12;
+const FEATURE_OVERLAP = 0;
 
 export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
   const layout = getLayout(format);
@@ -35,14 +36,9 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
   `;
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: THEME.background,
-        color: THEME.text,
-        fontFamily: THEME.fontFamily,
-      }}
-    >
+    <AbsoluteFill style={{ color: THEME.text, fontFamily: THEME.fontFamily }}>
       <style>{fontFaces}</style>
+      <Background />
 
       <Sequence from={SCENES.hook.from} durationInFrames={SCENES.hook.duration}>
         <SceneFade durationInFrames={SCENES.hook.duration} fadeIn={0}>
@@ -54,11 +50,10 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
         from={SCENES.featureOne.from - FEATURE_OVERLAP}
         durationInFrames={SCENES.featureOne.duration + FEATURE_OVERLAP}
       >
-        <SceneFade durationInFrames={SCENES.featureOne.duration + FEATURE_OVERLAP}>
+        <SceneFade durationInFrames={SCENES.featureOne.duration + FEATURE_OVERLAP} fadeIn={0}>
           <FeatureScene
             format={format}
             image={staticFile('screenshots/01-dashboard.jpg')}
-            secondaryImage={format === '1x1' ? undefined : staticFile('screenshots/02-wallet.jpg')}
             copy={COPY.featureOne}
             align={align}
           />
@@ -69,11 +64,10 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
         from={SCENES.featureTwo.from - FEATURE_OVERLAP}
         durationInFrames={SCENES.featureTwo.duration + FEATURE_OVERLAP}
       >
-        <SceneFade durationInFrames={SCENES.featureTwo.duration + FEATURE_OVERLAP}>
+        <SceneFade durationInFrames={SCENES.featureTwo.duration + FEATURE_OVERLAP} fadeIn={0}>
           <FeatureScene
             format={format}
             image={staticFile('screenshots/03-reports.jpg')}
-            secondaryImage={format === '1x1' ? undefined : staticFile('screenshots/04-expenses.jpg')}
             copy={COPY.featureTwo}
             align={align}
           />
@@ -84,7 +78,7 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
         from={SCENES.privacy.from - FEATURE_OVERLAP}
         durationInFrames={SCENES.privacy.duration + FEATURE_OVERLAP}
       >
-        <SceneFade durationInFrames={SCENES.privacy.duration + FEATURE_OVERLAP}>
+        <SceneFade durationInFrames={SCENES.privacy.duration + FEATURE_OVERLAP} fadeIn={0}>
           <PrivacyScene format={format} />
         </SceneFade>
       </Sequence>

@@ -30,18 +30,17 @@ export const CtaScene: React.FC<{ format: AdFormat }> = ({ format }) => {
   const frame = useCurrentFrame();
   const layout = getLayout(format);
   const wide = format === '16x9';
-  const iconSize = wide ? 136 : 150;
-  const titleSize = wide ? 64 : format === '1x1' ? 48 : 58;
-  const ctaSize = wide ? 54 : format === '1x1' ? 42 : 48;
-  const contentWidth = wide ? 980 : format === '1x1' ? 760 : 820;
-  const gap = wide ? 18 : 20;
+  const iconSize = wide ? 124 : format === '1x1' ? 136 : 148;
+  const titleSize = wide ? 58 : format === '1x1' ? 46 : 54;
+  const contentWidth = wide ? 1040 : format === '1x1' ? 820 : 900;
 
   return (
     <AbsoluteFill
       style={{
+        padding: layout.padding,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: layout.padding,
+        textAlign: 'center',
       }}
     >
       <div
@@ -50,8 +49,6 @@ export const CtaScene: React.FC<{ format: AdFormat }> = ({ format }) => {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          textAlign: 'center',
-          opacity: fade(frame, 0),
         }}
       >
         <Img
@@ -59,80 +56,111 @@ export const CtaScene: React.FC<{ format: AdFormat }> = ({ format }) => {
           style={{
             width: iconSize,
             height: iconSize,
-            borderRadius: iconSize * 0.22,
-            boxShadow: '0 26px 90px rgba(16,185,129,0.16)',
-            opacity: fade(frame, 0),
+            borderRadius: iconSize * 0.24,
+            boxShadow: '0 28px 110px rgba(16,185,129,0.24)',
             transform: `translateY(${rise(frame, 0)}px)`,
           }}
         />
         <div
           style={{
-            marginTop: gap,
-            fontFamily: THEME.fontFamily,
-            fontSize: wide ? 44 : 38,
-            fontWeight: 700,
-            letterSpacing: '-0.03em',
+            marginTop: 18,
             color: THEME.text,
+            fontFamily: THEME.fontFamily,
+            fontSize: wide ? 42 : 38,
+            fontWeight: 800,
+            letterSpacing: '-0.04em',
             opacity: fade(frame, 4),
             transform: `translateY(${rise(frame, 4)}px)`,
           }}
         >
           {COPY.brand}
         </div>
+
         <div
           style={{
-            marginTop: wide ? 30 : 34,
-            maxWidth: contentWidth,
+            marginTop: 6,
+            padding: '8px 15px',
+            borderRadius: 999,
+            border: `1px solid ${THEME.border}`,
+            background: THEME.accentSoft,
+            color: THEME.accent,
             fontFamily: THEME.fontFamily,
-            fontSize: titleSize,
-            fontWeight: 600,
-            letterSpacing: '-0.035em',
-            lineHeight: 1.1,
-            color: THEME.text,
+            fontSize: 14,
+            fontWeight: 800,
+            letterSpacing: '0.18em',
             opacity: fade(frame, 8),
             transform: `translateY(${rise(frame, 8)}px)`,
           }}
         >
-          {COPY.ctaTitle}
+          {COPY.cta.kicker}
         </div>
+
         <div
           style={{
-            marginTop: wide ? 34 : 40,
+            marginTop: wide ? 26 : 30,
+            maxWidth: contentWidth,
+            color: THEME.text,
             fontFamily: THEME.fontFamily,
-            fontSize: ctaSize,
-            fontWeight: 700,
+            fontSize: titleSize,
+            fontWeight: 600,
+            letterSpacing: '-0.045em',
+            lineHeight: 1.06,
+            opacity: fade(frame, 12),
+            transform: `translateY(${rise(frame, 12)}px)`,
+          }}
+        >
+          {COPY.cta.title}
+          <br />
+          <span style={{ color: THEME.accent }}>{COPY.cta.accent}</span>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            marginTop: wide ? 30 : 34,
+            padding: wide ? '16px 26px' : '17px 28px',
+            borderRadius: 999,
+            background: THEME.accent,
+            color: '#04100b',
+            fontFamily: THEME.fontFamily,
+            fontSize: wide ? 26 : 24,
+            fontWeight: 800,
             letterSpacing: '-0.025em',
-            color: THEME.accent,
-            opacity: fade(frame, 16),
-            transform: `translateY(${rise(frame, 16)}px)`,
+            boxShadow: '0 18px 60px rgba(16,185,129,0.28)',
+            opacity: fade(frame, 20),
+            transform: `translateY(${rise(frame, 20)}px)`,
           }}
         >
-          {COPY.cta}
+          {COPY.cta.button}
+          <span style={{ fontSize: '1.05em' }}>→</span>
         </div>
+
         <div
           style={{
-            marginTop: wide ? 22 : 26,
-            fontFamily: THEME.fontFamily,
-            fontSize: wide ? 24 : 23,
-            fontWeight: 500,
+            marginTop: 26,
             color: THEME.muted,
-            opacity: fade(frame, 24),
-            transform: `translateY(${rise(frame, 24)}px)`,
-          }}
-        >
-          {COPY.credit}
-        </div>
-        <div
-          style={{
-            marginTop: 10,
             fontFamily: THEME.fontFamily,
             fontSize: wide ? 22 : 21,
-            color: THEME.muted,
-            opacity: fade(frame, 30),
-            transform: `translateY(${rise(frame, 30)}px)`,
+            fontWeight: 500,
+            opacity: fade(frame, 28),
+            transform: `translateY(${rise(frame, 28)}px)`,
           }}
         >
-          {COPY.url}
+          {COPY.cta.credit}
+        </div>
+        <div
+          style={{
+            marginTop: 8,
+            color: THEME.muted,
+            fontFamily: THEME.fontFamily,
+            fontSize: wide ? 20 : 19,
+            opacity: fade(frame, 34),
+            transform: `translateY(${rise(frame, 34)}px)`,
+          }}
+        >
+          {COPY.cta.url}
         </div>
       </div>
     </AbsoluteFill>

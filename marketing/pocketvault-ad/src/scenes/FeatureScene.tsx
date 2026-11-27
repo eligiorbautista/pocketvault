@@ -2,92 +2,94 @@ import React from 'react';
 import {
   AbsoluteFill,
   Easing,
-  Img,
   interpolate,
+  spring,
   useCurrentFrame,
+  useVideoConfig,
 } from 'remotion';
+import { Phone } from '../components/Phone';
 import { getLayout } from '../layout';
 import { MOTION, THEME } from '../theme';
 import type { AdFormat } from '../PocketVaultAd';
 
+type FeatureCopy = {
+  kicker: string;
+  title: string;
+  accent: string;
+  body: string;
+  chips: ReadonlyArray<{ value: string; label: string }>;
+};
+
 type FeatureSceneProps = {
   format: AdFormat;
   image: string;
-  secondaryImage?: string;
-  copy: string;
+  copy: FeatureCopy;
   align: 'center' | 'left';
 };
 
-const PhoneCluster: React.FC<{
-  format: AdFormat;
-  image: string;
-  secondaryImage?: string;
-  push: number;
-}> = ({ format, image, secondaryImage, push }) => {
-  const layout = getLayout(format);
-  const phoneWidth = layout.phoneWidth;
-  const secondaryWidth = layout.secondaryPhoneWidth;
-  const gap = Math.max(12, Math.round(phoneWidth * 0.025));
-  const secondaryLeft = -Math.round(phoneWidth * 0.12);
+const enter = (frame: number, delay: number) =>
+  interpolate(frame, [delay, delay + MOTION.fadeFrames], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+const rise = (frame: number, delay: number) =>
+  interpolate(frame, [delay, delay + MOTION.fadeFrames], [MOTION.settlePx, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+const Callout: React.FC<{
+  value: string;
+  label: string;
+  delay: number;
+  style: React.CSSProperties;
+}> = ({ value, label, delay, style }) => {
+  const frame = useCurrentFrame();
 
   return (
     <div
       style={{
-        position: 'relative',
-        width: phoneWidth,
-        height: phoneWidth * 2,
-        flexShrink: 0,
+        position: 'absolute',
+        width: 170,
+        padding: '14px 15px',
+        borderRadius: 16,
+        background: 'rgba(11,18,16,0.88)',
+        border: `1px solid ${THEME.border}`,
+        boxShadow: '0 18px 60px rgba(0,0,0,0.45)',
+        opacity: enter(frame, delay),
+        transform: `translateY(${rise(frame, delay)}px)`,
+        ...style,
       }}
     >
-      {secondaryImage && (
-        <div
-          style={{
-            position: 'absolute',
-            top: gap * 2,
-            left: secondaryLeft,
-            width: secondaryWidth,
-            padding: 6,
-            borderRadius: phoneWidth * 0.045,
-            background: THEME.surface2,
-            border: `1px solid ${THEME.border}`,
-            opacity: 0.55,
-          }}
-        >
-          <Img
-            src={secondaryImage}
-            style={{
-              display: 'block',
-              width: '100%',
-              height: 'auto',
-              borderRadius: phoneWidth * 0.03,
-            }}
-          />
-        </div>
-      )}
-
       <div
         style={{
-          position: 'relative',
-          width: phoneWidth,
-          padding: 8,
-          borderRadius: phoneWidth * 0.047,
-          background: THEME.surface,
-          border: `1px solid ${THEME.border}`,
-          boxShadow: '0 30px 100px rgba(16,185,129,0.10)',
-          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          color: THEME.accent,
+          fontFamily: THEME.fontFamily,
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: '0.15em',
         }}
       >
-        <Img
-          src={image}
-          style={{
-            display: 'block',
-            width: '100%',
-            height: 'auto',
-            borderRadius: phoneWidth * 0.032,
-            transform: `scale(${push})`,
-            transformOrigin: '50% 0%',
-          }}
-        />
+        <span style={{ width: 6, height: 6, borderRadius: 99, background: THEME.accent }} />
+        {label}
+      </div>
+      <div
+        style={{
+          marginTop: 8,
+          color: THEME.text,
+          fontFamily: THEME.fontFamily,
+          fontSize: 21,
+          fontWeight: 700,
+          letterSpacing: '-0.035em',
+        }}
+      >
+        {value}
       </div>
     </div>
   );
@@ -96,35 +98,26 @@ const PhoneCluster: React.FC<{
 export const FeatureScene: React.FC<FeatureSceneProps> = ({
   format,
   image,
-  secondaryImage,
   copy,
   align,
 }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const layout = getLayout(format);
   const vertical = layout.stack === 'vertical';
+  const copySize = format === '16x9' ? 58 : format === '1x1' ? 46 : 54;
+  const bodySize = format === '16x9' ? 24 : format === '1x1' ? 21 : 23;
 
-  const copyOpacity = interpolate(frame, [0, MOTION.fadeFrames], [0, 1], {
+  const phoneIn = spring({
+    frame: Math.max(0, frame - 3),
+    fps,
+    config: { damping: 15, stiffness: 140, mass: 0.8 },
+  });
+  const push = interpolate(frame, [0, 100], [MOTION.pushFrom, MOTION.pushTo], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
   });
-  const copyY = interpolate(frame, [0, MOTION.fadeFrames], [MOTION.settlePx, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  });
-  const push = interpolate(
-    frame,
-    [0, 90],
-    [MOTION.pushFrom, MOTION.pushTo],
-    {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-      easing: Easing.out(Easing.cubic),
-    }
-  );
-  const copySize = format === '16x9' ? 60 : format === '1x1' ? 48 : 58;
 
   return (
     <AbsoluteFill
@@ -133,41 +126,171 @@ export const FeatureScene: React.FC<FeatureSceneProps> = ({
         display: 'flex',
         flexDirection: vertical ? 'column' : 'row',
         alignItems: 'center',
-        justifyContent: vertical ? 'flex-start' : 'space-between',
-        gap: vertical ? 48 : 24,
+        justifyContent: 'center',
+        gap: layout.gap,
       }}
     >
       <div
         style={{
           width: layout.copyWidth,
           flexShrink: 0,
-          marginTop: vertical ? Math.max(0, layout.copyTop - layout.padding) : 0,
+          marginTop: 0,
           textAlign: align,
         }}
       >
-        <p
+        <div
           style={{
-            margin: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: align === 'center' ? 'center' : 'flex-start',
+            gap: 12,
+            opacity: enter(frame, 0),
+            transform: `translateY(${rise(frame, 0)}px)`,
+          }}
+        >
+          <span
+            style={{
+              width: 28,
+              height: 2,
+              borderRadius: 2,
+              background: THEME.accent,
+            }}
+          />
+          <span
+            style={{
+              color: THEME.accent,
+              fontFamily: THEME.fontFamily,
+              fontSize: 15,
+              fontWeight: 800,
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {copy.kicker}
+          </span>
+        </div>
+
+        <div
+          style={{
+            marginTop: 20,
             fontFamily: THEME.fontFamily,
             fontSize: copySize,
             fontWeight: 600,
-            letterSpacing: '-0.035em',
-            lineHeight: 1.12,
+            letterSpacing: '-0.045em',
+            lineHeight: 1.05,
             color: THEME.text,
-            opacity: copyOpacity,
-            transform: `translateY(${copyY}px)`,
           }}
         >
-          {copy}
+          <div
+            style={{
+              opacity: enter(frame, 5),
+              transform: `translateY(${rise(frame, 5)}px)`,
+            }}
+          >
+            {copy.title}
+          </div>
+          <div
+            style={{
+              color: THEME.accent,
+              opacity: enter(frame, 10),
+              transform: `translateY(${rise(frame, 10)}px)`,
+            }}
+          >
+            {copy.accent}
+          </div>
+        </div>
+
+        <p
+          style={{
+            margin: '20px 0 0',
+            maxWidth: vertical ? 720 : layout.copyWidth,
+            fontFamily: THEME.fontFamily,
+            fontSize: bodySize,
+            fontWeight: 400,
+            lineHeight: 1.45,
+            color: THEME.muted,
+            opacity: enter(frame, 16),
+            transform: `translateY(${rise(frame, 16)}px)`,
+          }}
+        >
+          {copy.body}
         </p>
+
+        {!vertical && (
+          <div style={{ display: 'flex', gap: 10, marginTop: 28 }}>
+            {copy.chips.map((chip) => (
+              <div
+                key={chip.label}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  border: `1px solid ${THEME.border}`,
+                  background: 'rgba(255,255,255,0.035)',
+                  opacity: enter(frame, 22),
+                  transform: `translateY(${rise(frame, 22)}px)`,
+                }}
+              >
+                <div
+                  style={{
+                    color: THEME.accent,
+                    fontFamily: THEME.fontFamily,
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: '0.16em',
+                  }}
+                >
+                  {chip.label}
+                </div>
+                <div
+                  style={{
+                    marginTop: 3,
+                    color: THEME.text,
+                    fontFamily: THEME.fontFamily,
+                    fontSize: 19,
+                    fontWeight: 700,
+                    letterSpacing: '-0.03em',
+                  }}
+                >
+                  {chip.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <PhoneCluster
-        format={format}
-        image={image}
-        secondaryImage={secondaryImage}
-        push={push}
-      />
+      <div
+        style={{
+          position: 'relative',
+          width: layout.phoneWidth,
+          flexShrink: 0,
+          transform: `translateY(${(1 - phoneIn) * 42}px) scale(${0.96 + phoneIn * 0.04})`,
+        }}
+      >
+        <Phone
+          src={image}
+          width={layout.phoneWidth}
+          push={push}
+          rotate={vertical ? -1.2 : 0.6}
+        />
+
+        {vertical && (
+          <>
+            <Callout
+              value={copy.chips[0].value}
+              label={copy.chips[0].label}
+              delay={24}
+              style={{ top: '17%', left: -184 }}
+            />
+            <Callout
+              value={copy.chips[1].value}
+              label={copy.chips[1].label}
+              delay={31}
+              style={{ bottom: '21%', right: -184 }}
+            />
+          </>
+        )}
+      </div>
     </AbsoluteFill>
   );
 };

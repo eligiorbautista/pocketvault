@@ -1,94 +1,169 @@
 import React from 'react';
-import {
-  AbsoluteFill,
-  Easing,
-  interpolate,
-  useCurrentFrame,
-} from 'remotion';
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
 import { COPY } from '../copy';
 import { getLayout } from '../layout';
 import { MOTION, THEME } from '../theme';
 import type { AdFormat } from '../PocketVaultAd';
 
+const enter = (frame: number, delay: number) =>
+  interpolate(frame, [delay, delay + MOTION.fadeFrames], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+const rise = (frame: number, delay: number) =>
+  interpolate(frame, [delay, delay + MOTION.fadeFrames], [MOTION.settlePx, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
 export const PrivacyScene: React.FC<{ format: AdFormat }> = ({ format }) => {
   const frame = useCurrentFrame();
   const layout = getLayout(format);
-  const panelWidth = format === '16x9' ? 720 : format === '1x1' ? 700 : 780;
-  const chipSize = format === '16x9' ? 54 : format === '1x1' ? 48 : 54;
+  const titleSize = format === '16x9' ? 58 : format === '1x1' ? 48 : 56;
+  const panelWidth = format === '16x9' ? 760 : format === '1x1' ? 760 : 840;
+  const rowLabelSize = format === '16x9' ? 32 : format === '1x1' ? 28 : 32;
 
   return (
     <AbsoluteFill
       style={{
+        padding: layout.padding,
+        display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: layout.padding,
+        textAlign: 'center',
       }}
     >
       <div
         style={{
-          width: panelWidth,
-          padding: format === '9x16' ? 40 : 34,
-          background: THEME.surface,
-          border: `1px solid ${THEME.border}`,
-          borderRadius: 24,
           display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
+          alignItems: 'center',
+          gap: 12,
+          transform: `translateY(${rise(frame, 0)}px)`,
         }}
       >
-        {COPY.privacy.map((item, index) => {
-          const delay = index * 10;
-          const opacity = interpolate(frame, [delay, delay + MOTION.fadeFrames], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-            easing: Easing.out(Easing.cubic),
-          });
-          const y = interpolate(
-            frame,
-            [delay, delay + MOTION.fadeFrames],
-            [MOTION.settlePx, 0],
-            {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-              easing: Easing.out(Easing.cubic),
-            }
-          );
+        <span style={{ width: 28, height: 2, borderRadius: 2, background: THEME.accent }} />
+        <span
+          style={{
+            color: THEME.accent,
+            fontFamily: THEME.fontFamily,
+            fontSize: 15,
+            fontWeight: 800,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+          }}
+        >
+          {COPY.privacy.kicker}
+        </span>
+      </div>
 
+      <div
+        style={{
+          marginTop: 22,
+          fontFamily: THEME.fontFamily,
+          fontSize: titleSize,
+          fontWeight: 600,
+          letterSpacing: '-0.045em',
+          lineHeight: 1.05,
+          color: THEME.text,
+        }}
+      >
+        <div style={{ transform: `translateY(${rise(frame, 5)}px)` }}>
+          {COPY.privacy.title}
+        </div>
+        <div
+          style={{
+            color: THEME.accent,
+            transform: `translateY(${rise(frame, 10)}px)`,
+          }}
+        >
+          {COPY.privacy.accent}
+        </div>
+      </div>
+
+      <div
+        style={{
+          marginTop: format === '9x16' ? 42 : 34,
+          width: panelWidth,
+          padding: '6px 30px',
+          border: `1px solid ${THEME.border}`,
+          borderRadius: 24,
+          background: 'rgba(11,18,16,0.72)',
+          boxShadow: '0 26px 100px rgba(0,0,0,0.38)',
+        }}
+      >
+        {COPY.privacy.items.map((item, index) => {
+          const delay = 18 + index * 7;
           return (
             <div
-              key={item}
+              key={item.label}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 22,
-                minHeight: 86,
-                padding: '0 26px',
-                background: THEME.surface2,
-                border: `1px solid ${THEME.border}`,
-                borderRadius: 14,
-                opacity,
-                transform: `translateY(${y}px)`,
+                gap: 20,
+                padding: '20px 0',
+                borderTop: index === 0 ? 'none' : `1px solid ${THEME.border}`,
+                textAlign: 'left',
+                opacity: enter(frame, delay),
+                transform: `translateY(${rise(frame, delay)}px)`,
               }}
             >
               <span
                 style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: 6,
-                  background: THEME.accent,
+                  color: THEME.accent,
+                  fontFamily: THEME.fontFamily,
+                  fontSize: 13,
+                  fontWeight: 800,
+                  letterSpacing: '0.14em',
+                  width: 26,
                   flexShrink: 0,
                 }}
-              />
+              >
+                {item.index}
+              </span>
+              <div style={{ flex: 1 }}>
+                <div
+                  style={{
+                    color: THEME.text,
+                    fontFamily: THEME.fontFamily,
+                    fontSize: rowLabelSize,
+                    fontWeight: 600,
+                    letterSpacing: '-0.035em',
+                  }}
+                >
+                  {item.label}
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    color: THEME.muted,
+                    fontFamily: THEME.fontFamily,
+                    fontSize: format === '16x9' ? 20 : 18,
+                  }}
+                >
+                  {item.detail}
+                </div>
+              </div>
               <span
                 style={{
-                  fontFamily: THEME.fontFamily,
-                  fontSize: chipSize,
-                  fontWeight: 600,
-                  letterSpacing: '-0.03em',
-                  color: THEME.text,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid rgba(52,211,153,0.26)',
+                  background: THEME.accentSoft,
+                  color: THEME.accent,
+                  fontSize: 17,
+                  fontWeight: 700,
+                  flexShrink: 0,
                 }}
               >
-                {item}
+                ✓
               </span>
             </div>
           );
