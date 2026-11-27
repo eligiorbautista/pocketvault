@@ -23,10 +23,10 @@ export const getLayout = (format: AdFormat): FormatLayout => {
 
   if (format === '1x1') {
     return {
-      padding: 80,
-      copyWidth: 480,
-      phoneWidth: 420,
-      secondaryPhoneWidth: 340,
+      padding: 72,
+      copyWidth: 448,
+      phoneWidth: 400,
+      secondaryPhoneWidth: 300,
       stack: 'horizontal',
       copyTop: 180,
     };

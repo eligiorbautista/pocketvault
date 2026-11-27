@@ -1,11 +1,20 @@
 import React from 'react';
-import { AbsoluteFill, staticFile } from 'remotion';
+import { AbsoluteFill, Sequence, staticFile } from 'remotion';
+import { SceneFade } from './components/SceneFade';
+import { COPY } from './copy';
+import { getLayout } from './layout';
+import { FeatureScene } from './scenes/FeatureScene';
 import { HookScene } from './scenes/HookScene';
+import { SCENES } from './timeline';
 import { THEME } from './theme';
 
 export type AdFormat = '9x16' | '1x1' | '16x9';
 
+const FEATURE_OVERLAP = 12;
+
 export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
+  const layout = getLayout(format);
+  const align = layout.stack === 'vertical' ? 'center' : 'left';
   const fontFaces = `
     @font-face {
       font-family: 'Inter';
@@ -32,7 +41,39 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
       }}
     >
       <style>{fontFaces}</style>
-      <HookScene format={format} />
+
+      <Sequence from={SCENES.hook.from} durationInFrames={SCENES.hook.duration}>
+        <SceneFade durationInFrames={SCENES.hook.duration} fadeIn={0}>
+          <HookScene format={format} />
+        </SceneFade>
+      </Sequence>
+
+      <Sequence from={SCENES.featureOne.from} durationInFrames={SCENES.featureOne.duration}>
+        <SceneFade durationInFrames={SCENES.featureOne.duration}>
+          <FeatureScene
+            format={format}
+            image={staticFile('screenshots/01-dashboard.jpg')}
+            secondaryImage={format === '1x1' ? undefined : staticFile('screenshots/02-wallet.jpg')}
+            copy={COPY.featureOne}
+            align={align}
+          />
+        </SceneFade>
+      </Sequence>
+
+      <Sequence
+        from={SCENES.featureTwo.from - FEATURE_OVERLAP}
+        durationInFrames={SCENES.featureTwo.duration + FEATURE_OVERLAP}
+      >
+        <SceneFade durationInFrames={SCENES.featureTwo.duration + FEATURE_OVERLAP}>
+          <FeatureScene
+            format={format}
+            image={staticFile('screenshots/03-reports.jpg')}
+            secondaryImage={format === '1x1' ? undefined : staticFile('screenshots/04-expenses.jpg')}
+            copy={COPY.featureTwo}
+            align={align}
+          />
+        </SceneFade>
+      </Sequence>
     </AbsoluteFill>
   );
 };
