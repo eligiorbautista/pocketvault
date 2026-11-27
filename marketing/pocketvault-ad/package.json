@@ -26,7 +26,11 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "compositions": "remotion compositions src/index.ts",
+    "render:9x16": "remotion render src/index.ts PocketVaultAd-9x16 out/PocketVault-Ad-9x16.mp4 --codec=h264 --crf=18",
+    "render:1x1": "remotion render src/index.ts PocketVaultAd-1x1 out/PocketVault-Ad-1x1.mp4 --codec=h264 --crf=18",
+    "render:16x9": "remotion render src/index.ts PocketVaultAd-16x9 out/PocketVault-Ad-16x9.mp4 --codec=h264 --crf=18"
   },
   "allowScripts": {
     "esbuild": false

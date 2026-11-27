@@ -50,8 +50,11 @@ export const PocketVaultAd: React.FC<{ format: AdFormat }> = ({ format }) => {
         </SceneFade>
       </Sequence>
 
-      <Sequence from={SCENES.featureOne.from} durationInFrames={SCENES.featureOne.duration}>
-        <SceneFade durationInFrames={SCENES.featureOne.duration}>
+      <Sequence
+        from={SCENES.featureOne.from - FEATURE_OVERLAP}
+        durationInFrames={SCENES.featureOne.duration + FEATURE_OVERLAP}
+      >
+        <SceneFade durationInFrames={SCENES.featureOne.duration + FEATURE_OVERLAP}>
           <FeatureScene
             format={format}
             image={staticFile('screenshots/01-dashboard.jpg')}

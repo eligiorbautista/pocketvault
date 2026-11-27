@@ -113,7 +113,7 @@ export const CtaScene: React.FC<{ format: AdFormat }> = ({ format }) => {
           style={{
             marginTop: wide ? 22 : 26,
             fontFamily: THEME.fontFamily,
-            fontSize: wide ? 24 : 22,
+            fontSize: wide ? 24 : 23,
             fontWeight: 500,
             color: THEME.muted,
             opacity: fade(frame, 24),
@@ -126,7 +126,7 @@ export const CtaScene: React.FC<{ format: AdFormat }> = ({ format }) => {
           style={{
             marginTop: 10,
             fontFamily: THEME.fontFamily,
-            fontSize: wide ? 20 : 18,
+            fontSize: wide ? 22 : 21,
             color: THEME.muted,
             opacity: fade(frame, 30),
             transform: `translateY(${rise(frame, 30)}px)`,
