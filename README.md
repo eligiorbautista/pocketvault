@@ -5,6 +5,32 @@ built with Electron (desktop) and Capacitor (Android), storing everything in SQL
 All data stays on your machine or device; no internet, cloud, telemetry, or accounts
 are required.
 
+[Download the latest release](https://github.com/eligiorbautista/pocketvault/releases/latest) —
+Windows (.exe, .msi) · Android (.apk) · SHA-256 checksums.
+
+<p align="center">
+  <a href="docs/media/pocketvault-overview.mp4">
+    <img src="docs/media/pocketvault-overview-poster.png" alt="PocketVault — 15-second overview" width="520">
+  </a>
+</p>
+
+<p align="center">
+  <a href="docs/media/pocketvault-overview.mp4"><strong>▶ Watch the 15-second overview</strong></a>
+</p>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/media/screenshots/dashboard.jpg"><img src="docs/media/screenshots/dashboard.jpg" alt="Dashboard" width="300"></a><br><sub><b>Dashboard</b></sub></td>
+    <td align="center"><a href="docs/media/screenshots/wallet.jpg"><img src="docs/media/screenshots/wallet.jpg" alt="Wallet" width="300"></a><br><sub><b>Wallet</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/media/screenshots/reports.jpg"><img src="docs/media/screenshots/reports.jpg" alt="Reports" width="300"></a><br><sub><b>Reports</b></sub></td>
+    <td align="center"><a href="docs/media/screenshots/expenses.jpg"><img src="docs/media/screenshots/expenses.jpg" alt="Expenses" width="300"></a><br><sub><b>Expenses</b></sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **Multi-user, local** — register/login per device; passwords hashed with bcrypt.
@@ -171,6 +197,7 @@ src/
     src/lib/capacitor/      Android adapter (SQLite + Filesystem)
 android/             Capacitor Android project (native shell, icons, splash)
 assets/              master app logo used to generate Android icons/splash
+docs/media/          README screenshots and the 15-second overview video
 scripts/
   db-smoke.mjs / backup-smoke.mjs / audit-smoke.mjs   repository + service tests
   capacitor-smoke.mjs  runs the Android adapter against a real SQLite engine
