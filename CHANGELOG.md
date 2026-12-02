@@ -4,7 +4,34 @@ All notable changes to PocketVault are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-03
+
+### Added
+
+- **Record-only debts** - the "Received into wallet" field is now optional and
+  starts at **No wallet**, so an existing debt, a non-cash debt or a loan paid
+  directly to someone else no longer changes Cash by default.
+- **Editable debt payments** - amount, date, paid-from wallet, notes and proof
+  can be changed from Transaction History; paid/remaining, status and wallet
+  balances recalculate automatically. Monthly debts also show a payment history.
+- Debt details now state whether the debt was received into a wallet or is
+  record-only.
+
+### Fixed
+
+- Debt payments can no longer only be removed; an accidental amount, date,
+  wallet or proof can be corrected in place.
+- Debt detail progress bars have an accessible name, and the summary labels meet
+  WCAG AA contrast.
+
+### Notes
+
+- No schema or backup-format change. Existing debts keep their current wallet
+  link; edit an old debt and choose **No wallet** if it should stop affecting a
+  wallet.
+- Version **1.2.0** (Android versionCode 10200).
+
+## [1.1.5] - 2026-11-23
 
 ### Added
 
@@ -249,6 +276,8 @@ First public release: local multi-user income, expenses, debts, budgets,
 savings goals, reports, receipts, per-account backups, light/dark themes,
 multi-currency support, CSV/PDF export, and Windows/Android installers.
 
+[1.2.0]: https://github.com/eligiorbautista/pocketvault/releases/tag/v1.2.0
+[1.1.5]: https://github.com/eligiorbautista/pocketvault/releases/tag/v1.1.5
 [1.1.4]: https://github.com/eligiorbautista/pocketvault/releases/tag/v1.1.4
 [1.1.3]: https://github.com/eligiorbautista/pocketvault/releases/tag/v1.1.3
 [1.1.2]: https://github.com/eligiorbautista/pocketvault/releases/tag/v1.1.2

@@ -305,6 +305,51 @@ check(
 check('wallet archive excludes it from the active list', walletsRepo.remove(db, alice.id, bdo.id) === true && walletsRepo.list(db, alice.id).every((w) => w.id !== bdo.id))
 check('wallet restore returns it', walletsRepo.restore(db, alice.id, bdo.id) === true && walletsRepo.list(db, alice.id).some((w) => w.id === bdo.id))
 
+// Record-only debt: no wallet proceeds, but actual payments still leave the wallet.
+const cashBeforeRecordOnly = balanceOf(aliceCash.id)
+const recordOnlyDebt = debtsRepo.create(db, alice.id, {
+  wallet_id: null,
+  creditor: 'Record only',
+  total_amount: 500,
+  due_date: '2026-12-02',
+  payment_type: 'fixed-date',
+  monthly_amount: null,
+  payment_day: null,
+  first_payment_date: null,
+  receipt_path: null,
+  notes: null
+})
+check('record-only debt keeps a null wallet', recordOnlyDebt.wallet_id === null)
+check('record-only debt does not credit cash', Math.abs(balanceOf(aliceCash.id) - cashBeforeRecordOnly) < 0.001)
+debtsRepo.addPayment(db, alice.id, recordOnlyDebt.id, {
+  wallet_id: aliceCash.id,
+  amount: 100,
+  date: '2026-06-04',
+  notes: null,
+  installment_due: null,
+  receipt_path: null
+})
+const recordOnlyPayment = debtsRepo.listPayments(db, alice.id, recordOnlyDebt.id)[0]
+const editedRecordOnlyDebt = debtsRepo.updatePayment(db, alice.id, recordOnlyPayment.id, {
+  wallet_id: aliceCash.id,
+  amount: 250,
+  date: '2026-06-05',
+  notes: 'edited',
+  installment_due: null,
+  receipt_path: null
+})
+check(
+  'payment edit recomputes balance and wallet debit',
+  editedRecordOnlyDebt.paid_amount === 250 &&
+    editedRecordOnlyDebt.remaining_amount === 250 &&
+    Math.abs(balanceOf(aliceCash.id) - (cashBeforeRecordOnly - 250)) < 0.001
+)
+debtsRepo.remove(db, alice.id, recordOnlyDebt.id)
+check(
+  'archiving record-only debt removes its payment from cash',
+  Math.abs(balanceOf(aliceCash.id) - cashBeforeRecordOnly) < 0.001
+)
+
 const activeCount = walletsRepo.list(db, alice.id).length
 walletsRepo.remove(db, alice.id, bdo.id)
 let guard = null

@@ -307,6 +307,35 @@ await expectThrow(
   'Invalid receipt'
 )
 
+await check('record-only debt and payment edit preserve wallet math', async () => {
+  const balanceOf = async () =>
+    (await api.wallets.summary()).wallets.find((wallet) => wallet.id === walletId)?.balance ?? 0
+  const before = await balanceOf()
+  const debt = await api.debts.create({ wallet_id: null, creditor: 'Record only', total_amount: 1000, payment_type: 'no-schedule', notes: null })
+  const afterCreate = await balanceOf()
+  await api.debts.addPayment(debt.id, { wallet_id: walletId, amount: 100, date: '2026-09-10', notes: null })
+  const [payment] = await api.debts.payments(debt.id)
+  const edited = await api.debts.updatePayment(payment.id, {
+    wallet_id: walletId,
+    amount: 250,
+    date: '2026-09-11',
+    notes: 'edited',
+    installment_due: null,
+    receipt_path: null
+  })
+  const afterEdit = await balanceOf()
+  await api.debts.remove(debt.id)
+  const afterArchive = await balanceOf()
+  return (
+    debt.wallet_id === null &&
+    near(afterCreate, before) &&
+    edited.paid_amount === 250 &&
+    edited.remaining_amount === 750 &&
+    near(afterEdit, before - 250) &&
+    near(afterArchive, before)
+  )
+})
+
 await check('budget upsert + monthly spend', async () => {
   await api.budgets.upsert({ category: 'food', monthly_limit: 1000 })
   await api.expenses.create({ wallet_id: walletId, category: 'food', amount: 1200, date: '2026-09-08', notes: null })

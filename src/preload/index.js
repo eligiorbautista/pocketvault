@@ -79,6 +79,7 @@ const api = {
     archived: () => call('debts:archived'),
     payments: (debtId) => call('debts:payments', { debtId }),
     addPayment: (debtId, data) => call('debts:addPayment', { debtId, ...data }),
+    updatePayment: (paymentId, data) => call('debts:updatePayment', { paymentId, ...data }),
     removePayment: (paymentId) => call('debts:removePayment', { paymentId })
   },
 

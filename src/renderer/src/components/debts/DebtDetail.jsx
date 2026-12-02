@@ -1,7 +1,7 @@
 import { api } from '@renderer/lib/api.js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Banknote, CircleMinus, FileText, History } from 'lucide-react'
+import { Banknote, CircleMinus, FileText, History, Pencil } from 'lucide-react'
 import { Modal } from '@renderer/components/ui/Modal.jsx'
 import { Card, CardBody, CardHeader, CardIcon, CardTitle } from '@renderer/components/ui/Card.jsx'
 import { Button } from '@renderer/components/ui/Button.jsx'
@@ -30,32 +30,55 @@ const SCHEDULE_VARIANT = {
 const SCHEDULE_LABEL = { paid: 'Paid', partial: 'Partial', overdue: 'Overdue', upcoming: 'Upcoming' }
 
 // Records one payment (a free-form payment, or one tied to a schedule row).
-function LedgerForm({ idPrefix, debtId, installment, defaultAmount, wallets = [], onDone }) {
-  const [receiptPath, setReceiptPath] = useState(null)
-  const suggested = defaultAmount != null ? String(defaultAmount) : '0.00'
+function LedgerForm({ idPrefix, debtId, installment, payment, defaultAmount, wallets = [], onDone, onCancel }) {
+  const editing = Boolean(payment)
+  const [receiptPath, setReceiptPath] = useState(payment?.receipt_path ?? null)
+  const suggested = payment
+    ? String(payment.amount)
+    : defaultAmount != null
+      ? String(defaultAmount)
+      : '0.00'
   const cashId = wallets.find((wallet) => wallet.type === 'cash')?.id ?? wallets[0]?.id ?? ''
+  const walletOptions =
+    payment?.wallet_id && !wallets.some((wallet) => wallet.id === payment.wallet_id)
+      ? [...wallets, { id: payment.wallet_id, name: 'Archived wallet' }]
+      : wallets
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting }
   } = useForm({
-    defaultValues: { wallet_id: String(cashId), amount: suggested, date: todayInput(), notes: '' }
+    defaultValues: {
+      wallet_id: String(payment?.wallet_id ?? cashId),
+      amount: suggested,
+      date: payment?.date ?? todayInput(),
+      notes: payment?.notes ?? ''
+    }
   })
 
   const onSubmit = async (values) => {
+    const payload = {
+      wallet_id: Number(values.wallet_id),
+      amount: Number(values.amount),
+      date: values.date,
+      notes: values.notes,
+      installment_due: payment?.installment_due ?? installment?.due_date ?? null,
+      receipt_path: receiptPath
+    }
     try {
-      await api.debts.addPayment(debtId, {
-        wallet_id: Number(values.wallet_id),
-        amount: Number(values.amount),
-        date: values.date,
-        notes: values.notes,
-        installment_due: installment?.due_date ?? null,
-        receipt_path: receiptPath
-      })
-      toast('Payment recorded', 'success')
-      reset({ wallet_id: String(cashId), amount: suggested, date: todayInput(), notes: '' })
-      setReceiptPath(null)
+      if (editing) {
+        await api.debts.updatePayment(payment.id, payload)
+        if (payment.receipt_path && payment.receipt_path !== receiptPath) {
+          api.files.deleteReceipt(payment.receipt_path).catch(() => {})
+        }
+        toast('Payment updated', 'success')
+      } else {
+        await api.debts.addPayment(debtId, payload)
+        toast('Payment recorded', 'success')
+        reset({ wallet_id: String(cashId), amount: suggested, date: todayInput(), notes: '' })
+        setReceiptPath(null)
+      }
       onDone()
     } catch (error) {
       toast(error.message, 'error')
@@ -68,6 +91,7 @@ function LedgerForm({ idPrefix, debtId, installment, defaultAmount, wallets = []
         <Input
           id={`${idPrefix}-amount`}
           type="number"
+          aria-label="Amount"
           step="0.01"
           min="0"
           inputMode="decimal"
@@ -93,7 +117,7 @@ function LedgerForm({ idPrefix, debtId, installment, defaultAmount, wallets = []
           hasError={Boolean(errors.wallet_id)}
           {...register('wallet_id', { required: 'Wallet is required' })}
         >
-          {wallets.map((wallet) => (
+          {walletOptions.map((wallet) => (
             <option key={wallet.id} value={wallet.id}>
               {wallet.name}
             </option>
@@ -104,11 +128,18 @@ function LedgerForm({ idPrefix, debtId, installment, defaultAmount, wallets = []
         <ReceiptField id={`${idPrefix}-receipt`} value={receiptPath} onChange={setReceiptPath} />
       </Field>
       <Field label="Notes" htmlFor={`${idPrefix}-notes`}>
-        <Input id={`${idPrefix}-notes`} placeholder="Optional" {...register('notes')} />
+        <Input id={`${idPrefix}-notes`} aria-label="Notes" placeholder="Optional" {...register('notes')} />
       </Field>
-      <Button type="submit" className="w-full" loading={isSubmitting}>
-        {installment ? 'Record payment' : 'Add payment'}
-      </Button>
+      <div className={onCancel ? 'flex gap-2' : undefined}>
+        {onCancel ? (
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" className={onCancel ? 'flex-1' : 'w-full'} loading={isSubmitting}>
+          {editing ? 'Save changes' : installment ? 'Record payment' : 'Add payment'}
+        </Button>
+      </div>
     </form>
   )
 }
@@ -258,7 +289,7 @@ function DebtSchedule({ debt, payments, wallets, onChanged, onViewProof }) {
   )
 }
 
-function TransactionLedger({ payments, onViewProof, onRemove }) {
+function TransactionLedger({ payments, onViewProof, onEdit, onRemove }) {
   if (payments.length === 0) {
     return (
       <EmptyState
@@ -310,6 +341,14 @@ function TransactionLedger({ payments, onViewProof, onRemove }) {
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label="Edit payment"
+                  onClick={() => onEdit(payment)}
+                >
+                  <Pencil size={16} aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   aria-label="Remove payment"
                   onClick={() => onRemove(payment)}
                 >
@@ -326,6 +365,7 @@ function TransactionLedger({ payments, onViewProof, onRemove }) {
 
 export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
   const [viewReceipt, setViewReceipt] = useState(null)
+  const [editPayment, setEditPayment] = useState(null)
   const [pendingRemove, setPendingRemove] = useState(null)
   const [removing, setRemoving] = useState(false)
 
@@ -340,6 +380,10 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
 
   const debt = debtQuery.data
   const payments = paymentsQuery.data ?? []
+
+  useEffect(() => {
+    setEditPayment(null)
+  }, [debtId, open])
 
   const refresh = () => {
     debtQuery.reload()
@@ -368,6 +412,7 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
   const paidPercent =
     debt && debt.total_amount > 0 ? (debt.paid_amount / debt.total_amount) * 100 : 0
   const isMonthly = debt?.payment_type === 'monthly'
+  const debtWallet = wallets.find((wallet) => wallet.id === debt?.wallet_id)
 
   return (
     <Modal open={open} onClose={onClose} title="Debt details" size="xl">
@@ -387,6 +432,10 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
                 </p>
                 <p className="text-xs text-slate-500 dark:text-dark-faint">
                   {paymentTypeLabel(debt.payment_type)}
+                  {' · '}
+                  {debt.wallet_id
+                    ? `Received into ${debtWallet?.name ?? 'archived wallet'}`
+                    : 'Record only — no wallet affected'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -404,25 +453,25 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <p className="text-xs uppercase tracking-wide text-slate-400 dark:text-dark-faint">Total</p>
+                <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-dark-faint">Total</p>
                 <p className="text-sm font-semibold text-slate-900 dark:text-gray-100">
                   {formatCurrency(debt.total_amount)}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-slate-400 dark:text-dark-faint">Paid</p>
+                <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-dark-faint">Paid</p>
                 <p className="text-sm font-semibold text-accent-700 dark:text-green-400">
                   {formatCurrency(debt.paid_amount)}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-slate-400 dark:text-dark-faint">Remaining</p>
+                <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-dark-faint">Remaining</p>
                 <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                   {formatCurrency(debt.remaining_amount)}
                 </p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-wide text-slate-400 dark:text-dark-faint">
+                <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-dark-faint">
                   {isMonthly ? 'First payment' : 'Due date'}
                 </p>
                 <p className="text-sm font-semibold text-slate-900 dark:text-gray-100">
@@ -432,7 +481,7 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
             </div>
 
             <div>
-              <ProgressBar percent={paidPercent} />
+              <ProgressBar percent={paidPercent} label="Debt repayment progress" />
               <p className="mt-1 text-xs text-slate-500 dark:text-dark-faint">
                 {Math.round(paidPercent)}% paid
                 {isMonthly && debt.monthly_amount
@@ -443,13 +492,29 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
           </div>
 
           {isMonthly ? (
-            <DebtSchedule
-              debt={debt}
-              payments={payments}
-              wallets={wallets}
-              onChanged={refresh}
-              onViewProof={setViewReceipt}
-            />
+            <div className="space-y-5">
+              <DebtSchedule
+                debt={debt}
+                payments={payments}
+                wallets={wallets}
+                onChanged={refresh}
+                onViewProof={setViewReceipt}
+              />
+              <Card>
+                <CardHeader>
+                  <CardIcon icon={History} />
+                  <CardTitle>Payment history</CardTitle>
+                </CardHeader>
+                <CardBody>
+                  <TransactionLedger
+                    payments={payments}
+                    onViewProof={setViewReceipt}
+                    onEdit={setEditPayment}
+                    onRemove={setPendingRemove}
+                  />
+                </CardBody>
+              </Card>
+            </div>
           ) : (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
               <section>
@@ -462,6 +527,7 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
                     <TransactionLedger
                       payments={payments}
                       onViewProof={setViewReceipt}
+                      onEdit={setEditPayment}
                       onRemove={setPendingRemove}
                     />
                   </CardBody>
@@ -482,6 +548,28 @@ export function DebtDetail({ debtId, open, wallets = [], onClose, onChanged }) {
           )}
         </div>
       )}
+
+      <Modal
+        open={Boolean(editPayment)}
+        onClose={() => setEditPayment(null)}
+        title="Edit payment"
+        description="Update the amount, date, wallet, proof or notes. The debt balance recalculates automatically."
+      >
+        {editPayment ? (
+          <LedgerForm
+            key={editPayment.id}
+            idPrefix={`edit-${editPayment.id}`}
+            debtId={debt?.id}
+            payment={editPayment}
+            wallets={wallets}
+            onCancel={() => setEditPayment(null)}
+            onDone={() => {
+              setEditPayment(null)
+              refresh()
+            }}
+          />
+        ) : null}
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(pendingRemove)}

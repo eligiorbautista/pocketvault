@@ -564,7 +564,7 @@ function normalizeDebtWrite(data) {
   }
 
   return {
-    wallet_id: validateWalletId(data.wallet_id),
+    wallet_id: data.wallet_id ? validateWalletId(data.wallet_id) : null,
     creditor: validateText(data.creditor, 'creditor', { required: true, max: 120 }),
     total_amount: validateAmount(data.total_amount, 'total_amount'),
     due_date: dueDate,
@@ -1099,7 +1099,7 @@ export function createCapacitorApi() {
     create: async (data) => {
       const userId = requireUserId()
       const row = normalizeDebtWrite(data)
-      const wallet = await ensureWallet(userId, row.wallet_id)
+      const wallet = row.wallet_id ? await ensureWallet(userId, row.wallet_id) : null
       const remaining = fromCents(toCents(row.total_amount))
       const info = await run(
         `INSERT INTO debts
@@ -1108,7 +1108,7 @@ export function createCapacitorApi() {
          VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 'unpaid', ?, CURRENT_TIMESTAMP)`,
         [
           userId,
-          wallet.id,
+          wallet?.id ?? null,
           row.creditor,
           row.total_amount,
           remaining,
@@ -1132,7 +1132,7 @@ export function createCapacitorApi() {
       ])
       if (!current) return null
       const row = normalizeDebtWrite(data)
-      const wallet = await ensureWallet(userId, row.wallet_id)
+      const wallet = row.wallet_id ? await ensureWallet(userId, row.wallet_id) : null
       const paid = toCents(current.paid_amount)
       const remaining = fromCents(Math.max(0, toCents(row.total_amount) - paid))
       const info = await run(
@@ -1142,7 +1142,7 @@ export function createCapacitorApi() {
              receipt_path = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
          WHERE id = ? AND user_id = ?`,
         [
-          wallet.id,
+          wallet?.id ?? null,
           row.creditor,
           row.total_amount,
           remaining,
@@ -1220,6 +1220,33 @@ export function createCapacitorApi() {
       )
       await syncDebtStatus(id, userId)
       return getDebtById(userId, id)
+    },
+
+    updatePayment: async (paymentId, data) => {
+      const userId = requireUserId()
+      const id = validateId(paymentId, 'paymentId')
+      const payment = await getOne(
+        `SELECT p.* FROM debt_payments p
+         JOIN debts d ON d.id = p.debt_id
+         WHERE p.id = ? AND d.user_id = ?`,
+        [id, userId]
+      )
+      if (!payment) return null
+      const wallet = await ensureWallet(userId, data.wallet_id)
+      const amount = validateAmount(data.amount)
+      const date = validateDate(data.date)
+      const notes = validateText(data.notes, 'notes')
+      const installmentDue = data.installment_due
+        ? validateDate(data.installment_due, 'installment_due')
+        : payment.installment_due ?? null
+      await run(
+        `UPDATE debt_payments
+         SET wallet_id = ?, amount = ?, date = ?, notes = ?, installment_due = ?, receipt_path = ?
+         WHERE id = ?`,
+        [wallet.id, amount, date, notes, installmentDue, normalizeReceipt(data.receipt_path), id]
+      )
+      await syncDebtStatus(payment.debt_id, userId)
+      return getDebtById(userId, payment.debt_id)
     },
 
     removePayment: async (paymentId) => {

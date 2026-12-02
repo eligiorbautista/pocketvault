@@ -12,7 +12,6 @@ import { toast } from '@renderer/store/uiStore.js'
 
 export function DebtForm({ open, initial, wallets = [], archivedWallets = [], onClose, onSaved }) {
   const [receiptPath, setReceiptPath] = useState(null)
-  const cashId = wallets.find((wallet) => wallet.type === 'cash')?.id ?? wallets[0]?.id ?? ''
   const archivedName = archivedWallets.find((wallet) => wallet.id === initial?.wallet_id)?.name
   const options =
     initial?.wallet_id && !wallets.some((wallet) => wallet.id === initial.wallet_id)
@@ -29,7 +28,7 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
   useEffect(() => {
     if (open) {
       reset({
-        wallet_id: String(initial?.wallet_id ?? cashId),
+        wallet_id: initial?.wallet_id ? String(initial.wallet_id) : '',
         creditor: initial?.creditor ?? '',
         total_amount: initial?.total_amount ?? '0.00',
         payment_type: initial?.payment_type ?? 'no-schedule',
@@ -40,13 +39,13 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
       })
       setReceiptPath(initial?.receipt_path ?? null)
     }
-  }, [open, initial, reset, cashId])
+  }, [open, initial, reset])
 
   const paymentType = watch('payment_type')
 
   const onSubmit = async (values) => {
     const payload = {
-      wallet_id: Number(values.wallet_id),
+      wallet_id: values.wallet_id ? Number(values.wallet_id) : null,
       creditor: values.creditor,
       total_amount: Number(values.total_amount),
       payment_type: values.payment_type,
@@ -98,6 +97,7 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
         <Field label="Creditor" htmlFor="creditor" error={errors.creditor?.message}>
           <Input
             id="creditor"
+            aria-label="Creditor"
             placeholder="e.g. Bank, friend, landlord"
             hasError={Boolean(errors.creditor)}
             {...register('creditor', { required: 'Creditor is required' })}
@@ -109,6 +109,7 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
             <Input
               id="total_amount"
               type="number"
+              aria-label="Total amount"
               step="0.01"
               min="0"
               inputMode="decimal"
@@ -131,12 +132,18 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
           </Field>
         </div>
 
-        <Field label="Received into wallet" htmlFor="debt-wallet" error={errors.wallet_id?.message}>
+        <Field
+          label="Received into wallet"
+          htmlFor="debt-wallet"
+          error={errors.wallet_id?.message}
+          hint="Optional. Leave as “No wallet” when no money entered a wallet."
+        >
           <Select
             id="debt-wallet"
             hasError={Boolean(errors.wallet_id)}
-            {...register('wallet_id', { required: 'Wallet is required' })}
+            {...register('wallet_id')}
           >
+            <option value="">No wallet — record only</option>
             {options.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>
                 {wallet.name}
@@ -166,6 +173,7 @@ export function DebtForm({ open, initial, wallets = [], archivedWallets = [], on
               <Input
                 id="monthly_amount"
                 type="number"
+                aria-label="Monthly amount"
                 step="0.01"
                 min="0"
                 inputMode="decimal"

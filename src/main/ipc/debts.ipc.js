@@ -51,7 +51,7 @@ function normalize(payload) {
   }
 
   return {
-    wallet_id: validateWalletId(payload.wallet_id),
+    wallet_id: payload.wallet_id ? validateWalletId(payload.wallet_id) : null,
     creditor: validateText(payload.creditor, 'creditor', { required: true, max: 120 }),
     total_amount: validateAmount(payload.total_amount, 'total_amount'),
     due_date,
@@ -134,6 +134,26 @@ export function registerDebtsHandlers() {
 
   handle('debts:removePayment', ({ userId, payload }) => {
     const row = debtsRepo.removePayment(getDatabase(), userId, validateId(payload.paymentId, 'paymentId'))
+    if (!row) throw new Error('Payment not found')
+    return row
+  })
+
+  handle('debts:updatePayment', ({ userId, payload }) => {
+    const row = debtsRepo.updatePayment(
+      getDatabase(),
+      userId,
+      validateId(payload.paymentId, 'paymentId'),
+      {
+        wallet_id: validateWalletId(payload.wallet_id),
+        amount: validateAmount(payload.amount, 'amount'),
+        date: validateDate(payload.date, 'date'),
+        notes: validateText(payload.notes, 'notes', { max: 500 }),
+        installment_due: payload.installment_due
+          ? validateDate(payload.installment_due, 'installment_due')
+          : null,
+        receipt_path: normalizeReceipt(payload.receipt_path)
+      }
+    )
     if (!row) throw new Error('Payment not found')
     return row
   })

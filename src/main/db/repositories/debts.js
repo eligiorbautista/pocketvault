@@ -66,8 +66,8 @@ export function getById(db, userId, id) {
 }
 
 export function create(db, userId, data) {
-  const walletId = validateWalletId(data.wallet_id)
-  ensureWallet(db, userId, walletId)
+  const walletId = data.wallet_id == null ? null : validateWalletId(data.wallet_id)
+  if (walletId != null) ensureWallet(db, userId, walletId)
   const remaining = fromCents(toCents(data.total_amount))
   const info = db
     .prepare(
@@ -96,8 +96,8 @@ export function create(db, userId, data) {
 export function update(db, userId, id, data) {
   const current = db.prepare('SELECT * FROM debts WHERE id = ? AND user_id = ?').get(id, userId)
   if (!current) return null
-  const walletId = validateWalletId(data.wallet_id)
-  ensureWallet(db, userId, walletId)
+  const walletId = data.wallet_id == null ? null : validateWalletId(data.wallet_id)
+  if (walletId != null) ensureWallet(db, userId, walletId)
   const paid = toCents(current.paid_amount)
   const remaining = fromCents(Math.max(0, toCents(data.total_amount) - paid))
   const info = db
@@ -183,6 +183,38 @@ export function addPayment(db, userId, debtId, data) {
   })
   run()
   return getById(db, userId, debtId)
+}
+
+export function updatePayment(db, userId, paymentId, data) {
+  const payment = db
+    .prepare(
+      `SELECT p.* FROM debt_payments p
+       JOIN debts d ON d.id = p.debt_id
+       WHERE p.id = ? AND d.user_id = ?`
+    )
+    .get(paymentId, userId)
+  if (!payment) return null
+  const walletId = validateWalletId(data.wallet_id)
+  ensureWallet(db, userId, walletId)
+
+  const run = db.transaction(() => {
+    db.prepare(
+      `UPDATE debt_payments
+       SET wallet_id = ?, amount = ?, date = ?, notes = ?, installment_due = ?, receipt_path = ?
+       WHERE id = ?`
+    ).run(
+      walletId,
+      data.amount,
+      data.date,
+      data.notes,
+      data.installment_due ?? payment.installment_due,
+      data.receipt_path ?? null,
+      paymentId
+    )
+    syncStatus(db, payment.debt_id, userId)
+  })
+  run()
+  return getById(db, userId, payment.debt_id)
 }
 
 export function removePayment(db, userId, paymentId) {

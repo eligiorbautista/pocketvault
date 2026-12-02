@@ -315,6 +315,18 @@ check('overpayment clamps remaining at 0', d.remaining_amount === 0 && d.paid_am
 check('debt cross-user get blocked', debtsRepo.getById(db, bob.id, debt.id) === null)
 check('debt cross-user payments blocked', debtsRepo.listPayments(db, bob.id, debt.id) === null)
 check('debt cross-user addPayment returns null', debtsRepo.addPayment(db, bob.id, debt.id, { wallet_id: cashId(db, bob.id), amount: 1, date: '2026-05-10', notes: null }) === null)
+const crossUserPayment = debtsRepo.listPayments(db, alice.id, debt.id)[0]
+check(
+  'debt cross-user updatePayment returns null',
+  debtsRepo.updatePayment(db, bob.id, crossUserPayment.id, {
+    wallet_id: cashId(db, bob.id),
+    amount: 1,
+    date: '2026-05-11',
+    notes: null,
+    installment_due: null,
+    receipt_path: null
+  }) === null
+)
 const updatedDebt = debtsRepo.update(db, alice.id, debt.id, { wallet_id: cashId(db, alice.id), creditor: 'Bank', total_amount: 20000, due_date: '2026-12-31', payment_type: 'fixed-date', monthly_amount: null, payment_day: null, notes: null })
 check('debt update recomputes remaining', updatedDebt.remaining_amount === 9900, updatedDebt.remaining_amount)
 check('debt remove works', debtsRepo.remove(db, alice.id, debt.id) === true)
